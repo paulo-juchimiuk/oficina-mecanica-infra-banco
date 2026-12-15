@@ -78,6 +78,7 @@ Para derrubar, a ordem inversa: a autenticação, depois este, depois o cluster.
 | `aws` CLI | 2.x, testado com 2.37.9 | é a credencial do Terraform |
 | Terraform | 1.16 ou superior | declarado em `required_version` |
 | `kubectl` | um minor de distância do servidor 1.35, testado com 1.35.9 | para alcançar o banco por um Pod no cluster, na conferência |
+| `jq` | testado com 1.8.1 | para ler a senha mestre do segredo, que é JSON, na conferência |
 
 **O cluster precisa estar de pé**, pelo [`oficina-mecanica-infra-kubernetes`](https://github.com/paulo-juchimiuk/oficina-mecanica-infra-kubernetes), porque o banco mora na rede dele. O bucket do estado e a role da pipeline são os mesmos dos quatro repositórios, criados uma vez por conta, como o README do cluster descreve; a chave do estado deste é `banco/terraform.tfstate`.
 
