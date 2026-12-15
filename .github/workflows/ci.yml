@@ -1,0 +1,91 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main, homologacao]
+  push:
+    branches: [main, homologacao]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  conferencia:
+    name: Conferência
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Terraform
+        uses: hashicorp/setup-terraform@v4.0.1
+        with:
+          terraform_version: 1.16.1
+          terraform_wrapper: false
+
+      - name: Conferência do código
+        run: |
+          terraform -chdir=infra init -backend=false -input=false
+          terraform -chdir=infra fmt -check
+          terraform -chdir=infra validate
+
+  publicacao:
+    name: Publicação
+    if: github.event_name == 'push'
+    needs: conferencia
+    runs-on: ubuntu-24.04
+    environment: ${{ github.ref_name == 'main' && 'producao' || 'homologacao' }}
+    concurrency: infra
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      BUCKET_DO_ESTADO: ${{ secrets.TF_STATE_BUCKET }}
+      TF_IN_AUTOMATION: "true"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Credencial da AWS
+        uses: aws-actions/configure-aws-credentials@v6.3.0
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: us-east-1
+
+      - name: Conferência do ambiente
+        id: ambiente
+        run: |
+          VPC=$(aws ec2 describe-vpcs --filters Name=tag:Name,Values=oficina --query 'Vpcs[0].VpcId' --output text)
+          if [ "$VPC" = None ]; then
+            echo "de_pe=false" >> "$GITHUB_OUTPUT"
+            echo "Publicação pulada: o ambiente está derrubado." | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "de_pe=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Terraform
+        if: steps.ambiente.outputs.de_pe == 'true'
+        uses: hashicorp/setup-terraform@v4.0.1
+        with:
+          terraform_version: 1.16.1
+          terraform_wrapper: false
+
+      - name: Inicialização
+        if: steps.ambiente.outputs.de_pe == 'true'
+        run: terraform -chdir=infra init -input=false -backend-config="bucket=$BUCKET_DO_ESTADO"
+
+      - name: Plano
+        if: steps.ambiente.outputs.de_pe == 'true'
+        run: terraform -chdir=infra plan -input=false -out=plano.tfplan
+
+      - name: Execução do plano
+        if: steps.ambiente.outputs.de_pe == 'true'
+        run: terraform -chdir=infra apply -input=false plano.tfplan
