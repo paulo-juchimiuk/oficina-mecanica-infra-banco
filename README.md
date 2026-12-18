@@ -13,6 +13,8 @@ Banco de dados gerenciado da oficina mecânica: um Amazon RDS for PostgreSQL 18,
 
 As decisões que este repositório materializa estão no [`docs/decisoes.md`](https://github.com/paulo-juchimiuk/oficina-mecanica-api/blob/main/docs/decisoes.md) da aplicação: ADR-002 (por que PostgreSQL), ADR-031 (o banco gerenciado), ADR-030 (o contrato entre os repositórios), ADR-032 (a pipeline) e ADR-037 (branches e ambientes), com a proposta que os originou no [RFC-002](https://github.com/paulo-juchimiuk/oficina-mecanica-api/blob/main/docs/rfcs/RFC-002-banco-de-dados-gerenciado.md).
 
+**O documento do banco**, [`docs/banco.md`](docs/banco.md), traz a justificativa da escolha do PostgreSQL gerenciado, o que o modelo relacional mudou nesta fase, como o schema garante consistência e performance nos acessos novos, e o diagrama entidade-relacionamento com a explicação de cada relacionamento.
+
 ## Tecnologias
 
 | Tecnologia | Versão | Para quê |
@@ -39,6 +41,17 @@ São 14 recursos, em [`infra/`](infra/):
 | `contrato-lido.tf` | | A leitura do que o repositório do cluster oferece: a VPC, as sub-redes privadas e o security group dos nós |
 
 A senha do usuário mestre não aparece em nenhum arquivo nem no estado do Terraform: o próprio RDS a gera e a guarda no Secrets Manager, e o estado guarda só o ARN do segredo. As variáveis estão em `variables.tf`, todas com valor padrão: o nome, a classe, a versão, o tamanho do disco e `multi_az`, que liga a réplica de espera em outra zona.
+
+## O desenho
+
+![Diagrama de implantação do banco: a instância RDS nas sub-redes privadas da VPC, acessada pela API REST no cluster e pela função de autenticação, com os segredos e os parâmetros do contrato](docs/arquitetura/implantacao-banco.svg)
+
+O desenho segue o diagrama de implantação do C4 Model, a mesma notação do desenho do cluster. Cada nó mostra onde a peça roda, e cada caixa diz se é criada por este repositório ou de qual outro ela vem:
+- **daqui:** a instância RDS, o banco dentro dela, a senha do papel de leitura e os seis parâmetros escritos;
+- **do repositório do cluster:** a rede e o cluster;
+- **da aplicação:** o schema e o papel de leitura, pelas migrations.
+
+O diagrama entidade-relacionamento está no [`docs/banco.md`](docs/banco.md).
 
 ## O contrato com os outros repositórios
 
@@ -168,4 +181,4 @@ As duas branches, `homologacao` e `main`, só recebem mudança por pull request,
 
 ## As APIs
 
-Este repositório não expõe API. As da aplicação estão documentadas no contrato OpenAPI, [`openapi.yaml`](https://github.com/paulo-juchimiuk/oficina-mecanica-api/blob/main/openapi.yaml), servido pelo Swagger da própria aplicação em `http://localhost:8080/swagger-ui.html` na execução local, e a forma de chamá-las está no README do [`oficina-mecanica-api`](https://github.com/paulo-juchimiuk/oficina-mecanica-api).
+Este repositório não expõe API. As da aplicação estão documentadas no contrato OpenAPI, [`openapi.yaml`](https://github.com/paulo-juchimiuk/oficina-mecanica-api/blob/main/openapi.yaml), servido pelo Swagger da própria aplicação em `http://localhost:8080/swagger-ui.html` na execução local, e a forma de chamá-las está no README do [`oficina-mecanica-api`](https://github.com/paulo-juchimiuk/oficina-mecanica-api). A collection do Postman, [`oficina-demo.postman_collection.json`](https://github.com/paulo-juchimiuk/oficina-mecanica-api/blob/main/docs/oficina-demo.postman_collection.json), percorre a solução pelo API Gateway, da autenticação do cliente pelo CPF até uma Ordem de Serviço entregue.
