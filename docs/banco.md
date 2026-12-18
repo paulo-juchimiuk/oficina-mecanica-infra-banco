@@ -45,11 +45,11 @@ As decisões estão em [`docs/decisoes.md`](https://github.com/paulo-juchimiuk/o
 **Nenhuma tabela, coluna, restrição ou índice mudou.** O schema continua sendo o da primeira migration, [`V00.01.00_001__SCHEMA_INICIAL.sql`](https://github.com/paulo-juchimiuk/oficina-mecanica-api/blob/main/src/main/resources/db/migration/V00.01.00_001__SCHEMA_INICIAL.sql). Ela tem:
 - 12 tabelas;
 - 15 índices criados por `CREATE INDEX`, nas chaves estrangeiras e no status da OS;
-- 32 índices no total em `pg_indexes`, contando os das 12 chaves primárias e das 5 restrições de unicidade.
+- 32 índices no total nas 12 tabelas, contando os das 12 chaves primárias e das 5 restrições de unicidade.
 
 O motivo é que cada acesso novo da fase já é atendido por uma restrição ou um índice que existia, como a seção seguinte mostra. Um índice sem consulta para servir só custaria escrita.
 
-O banco de pé tem uma 13ª tabela, a `flyway_schema_history`, que o Flyway cria para registrar as migrations aplicadas. Ela não é do domínio e não está no diagrama.
+O banco de pé tem uma 13ª tabela, a `flyway_schema_history`, que o Flyway cria para registrar as migrations aplicadas. Ela não é do domínio, não está no diagrama e tem os próprios 2 índices, então o `pg_indexes` do banco de pé mostra 34.
 
 ## Consistência e performance
 
