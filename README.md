@@ -163,7 +163,7 @@ Os mesmos dois workflows do repositório do cluster, em runner hospedado pelo Gi
 
 As duas branches, `homologacao` e `main`, só recebem mudança por pull request, e publicam nos ambientes do GitHub `homologacao` e `producao`, que apontam para o mesmo banco na AWS (ADR-037). Os workflows leem dois segredos do repositório: `AWS_ROLE_ARN` e `TF_STATE_BUCKET`.
 
-**Deploy ativo:** o banco é efêmero, criado e destruído a cada sessão de uso, e só é alcançável de dentro da VPC. A evidência de cada publicação é a execução dela na aba **Actions** deste repositório.
+**Deploy ativo:** o banco é efêmero, criado e destruído a cada sessão de uso, e só é alcançável de dentro da VPC. A evidência de cada publicação é a execução dela na aba **Actions** deste repositório. Um merge com o ambiente derrubado termina verde com a publicação pulada, então a execução mais recente pode não ser uma publicação. A última que publicou, com o cluster de pé, é a [CI #6](https://github.com/paulo-juchimiuk/oficina-mecanica-infra-banco/actions/runs/49587339510), de 15/12/2026.
 
 ## As decisões deste repositório
 
